@@ -54,7 +54,7 @@ const SECTIONS: { title: string; items: Block[] }[] = [
     items: [
       'Simple countdowns (e.g. 1, 2 or 10 minutes) are on the Timers tab, sorted from shortest to longest.',
       ['New / edit', ' – click “+ New Timer” or the pencil icon; set the minutes and seconds.'],
-      ['Start', ' – click ▶ Start: a large countdown with the progress ring. PAUSE (or Space) and STOP (or Esc) work as in a workout; “Start!” and “Ten!” are said as in a workout, and beeps mark the last seconds.'],
+      ['Start', ' – click ▶ Start: a large countdown with a progress bar under it. PAUSE (or Space) and STOP (or Esc) work as in a workout; “Start!” and “Ten!” are said as in a workout, and beeps mark the last seconds.'],
     ],
   },
   {

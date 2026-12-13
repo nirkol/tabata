@@ -6,7 +6,6 @@ import { isNative, setNativeKeepAwake, toggleFullscreen as platformToggleFullscr
 import type { App, ClassContext, Screen } from './app';
 import { classAdvance } from './classAdvance';
 import { h } from './dom';
-import { RING_STROKE, createRing } from './ring';
 
 /** How often the screen refreshes when the tab is hidden (rAF doesn't run then). */
 const BACKGROUND_TICK_MS = 250;
@@ -25,9 +24,11 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
   // --- Elements (same layout and classes as the Run screen) ---
   const phaseLabel = h('div', { class: 'run-phase', 'data-testid': 'run-phase' });
   const digits = h('div', { class: 'run-digits', 'data-testid': 'run-digits' });
-  const ring = createRing();
-  const ringBox = h('div', { class: 'ring-box' }, ring.svg, h('div', { class: 'ring-content' }, digits));
-  const stage = h('div', { class: 'run-stage' }, phaseLabel, ringBox, cls?.line);
+  // The counter with the same progress bar under it as the routine Run screen (fills left to right).
+  const counter = h('div', { class: 'run-counter' }, digits);
+  const progressFill = h('div', { class: 'run-progress-fill', 'data-testid': 'run-progress' });
+  const progress = h('div', { class: 'run-progress', 'aria-hidden': 'true' }, progressFill);
+  const stage = h('div', { class: 'run-stage' }, phaseLabel, counter, progress, cls?.line);
 
   const pauseBtn = h('button', { type: 'button', class: 'btn btn-run btn-primary', 'data-testid': 'pause', onclick: () => togglePause() }, 'PAUSE');
   const startOverBtn = h('button', { type: 'button', class: 'btn btn-run btn-primary', 'data-testid': 'start-over', hidden: true, onclick: () => app.startTimer(timer.id) }, '↻ Start over');
@@ -106,7 +107,7 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
       fit();
     }
     phaseLabel.textContent = done ? "TIME'S UP" : 'TIMER';
-    ring.setFraction(done ? 0 : countdown.fractionRemaining());
+    progressFill.style.width = `${done ? 100 : (1 - countdown.fractionRemaining()) * 100}%`;
     el.classList.toggle('paused', status === 'paused');
     el.classList.toggle('done', done);
     muteBtn.textContent = app.settings.muted ? '🔇' : '🔊';
@@ -138,14 +139,16 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
   function fit(): void {
     const target = (app.settings.digitSizePct / 100) * window.innerHeight;
     digits.style.fontSize = `${target}px`;
-    const pad = RING_STROKE * 2 + 24;
+    const pad = 24;
     const maxW = stage.clientWidth - pad;
-    const maxH = stage.clientHeight - pad - phaseLabel.offsetHeight - (cls && !cls.line.hidden ? cls.line.offsetHeight : 0);
+    // Everything else in the counter area (label, progress bar, class line) takes room too.
+    let others = 0;
+    for (const child of stage.children) if (child !== counter) others += (child as HTMLElement).offsetHeight;
+    const maxH = stage.clientHeight - pad - others;
     if (maxW > 0 && maxH > 0) {
       const scale = Math.min(1, maxW / digits.scrollWidth, maxH / digits.offsetHeight);
       if (scale < 1) digits.style.fontSize = `${Math.floor(target * scale)}px`;
     }
-    ring.draw(ringBox);
   }
 
   // --- Loop: rAF while visible, an interval in the background; only while the screen is shown ---

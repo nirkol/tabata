@@ -6,7 +6,6 @@ import { formatClock, formatCountdown } from '../timer/format';
 import type { App, ClassContext, Screen } from './app';
 import { classAdvance } from './classAdvance';
 import { runPanel } from './runPanel';
-import { applyBarsStyle, type BarsStyle } from './progressStyles';
 import { h } from './dom';
 import { isNative, setNativeKeepAwake, toggleFullscreen as platformToggleFullscreen } from '../platform/native';
 
@@ -20,7 +19,7 @@ const FINISH_LAST_STRIKE_MS = 1700;
 const CLASS_NEXT_DELAY_SEC = 8;
 
 /** The Run view (SPEC §4). */
-export function runScreen(app: App, routine: Routine, ctx?: ClassContext, bars?: BarsStyle): Screen {
+export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Screen {
   const cls = ctx ? classAdvance(ctx, CLASS_NEXT_DELAY_SEC, app.speed) : null;
   const engine = new TimerEngine(routine, () => performance.now(), app.speed);
   // With "Start!" on (and not muted), the voice replaces the long beep at the end of rest.
@@ -43,7 +42,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext, bars?:
   // Right: Next, Rounds left, Cycle, each round's Work / Rest and the remaining times.
   const panel = runPanel(routine, app.settings.showRemaining);
   const pauseBtn = h('button', { type: 'button', class: 'btn btn-run btn-primary', 'data-testid': 'pause', onclick: () => togglePause() }, 'PAUSE');
-  const startOverBtn = h('button', { type: 'button', class: 'btn btn-run btn-primary', 'data-testid': 'start-over', hidden: true, onclick: () => (bars ? app.previewBars(bars) : app.startRoutine(routine.id)) }, '↻ Start over');
+  const startOverBtn = h('button', { type: 'button', class: 'btn btn-run btn-primary', 'data-testid': 'start-over', hidden: true, onclick: () => app.startRoutine(routine.id) }, '↻ Start over');
   const stopBtn = h('button', { type: 'button', class: 'btn btn-run', 'data-testid': 'stop', onclick: () => requestStop() }, '■ STOP');
   const muteBtn = h('button', { type: 'button', class: 'btn btn-icon', 'data-testid': 'run-mute', onclick: () => toggleMute() });
   /** A compact volume slider for the work or rest beeps. */
@@ -102,9 +101,6 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext, bars?:
     // Bottom row: Pause / Stop in the center, volume controls on the right.
     h('div', { class: 'run-bottom' }, h('div', { class: 'run-bottom-side' }), controls, h('div', { class: 'run-bottom-side run-bottom-right' }, volumeGroup)),
   );
-
-  // TEMPORARY: progress-bar design options (Bars 1 / 2 / 3 in the top bar).
-  if (bars) applyBarsStyle(bars, el);
 
   // In a class: the class progress band takes the top 10% of the screen.
   if (cls) {

@@ -625,7 +625,7 @@ test('timers: presets sorted short to long, create, edit, delete, run, pause and
   await page.getByTestId('timer-card').first().getByTestId('start').click();
   await expect(page.getByTestId('timer-run-screen')).toBeVisible();
   await expect(page.getByTestId('timer-run-name')).toHaveText('20 seconds');
-  await expect(page.getByTestId('run-ring')).toBeAttached();
+  await expect(page.getByTestId('run-progress')).toBeAttached();
   await page.getByTestId('pause').click();
   await expect(page.getByTestId('pause')).toHaveText('▶ RESUME');
   const frozen = await page.getByTestId('run-digits').textContent();
@@ -927,19 +927,4 @@ test('run screen: the progress bar under the counter fills from left to right', 
   expect(w2).toBeGreaterThan(w1);
   expect(Math.abs(box1!.x - track.left)).toBeLessThan(1);
   expect(w2).toBeLessThan(track.width);
-});
-
-// TEMPORARY: remove with the "Bars" preview buttons.
-test('progress-bar previews: Bars 1 / 2 / 3 run the highlighted routine with each design', async ({ page }) => {
-  await fresh(page, '?speed=10');
-  for (const n of [1, 2, 3]) {
-    await page.getByTestId(`nav-bars-${n}`).click();
-    await expect(page.locator(`.run-screen.bars-v${n}`)).toBeVisible();
-    await expect(page.getByTestId('run-phase')).toHaveText(/GET READY|WORK/);
-    await page.getByTestId('stop').click();
-    await expect(page.getByTestId('routine-list')).toBeVisible();
-  }
-  // The normal Start keeps the current look.
-  await page.getByTestId('start').click();
-  await expect(page.locator('.run-screen')).not.toHaveClass(/bars-v/);
 });

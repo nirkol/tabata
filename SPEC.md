@@ -127,7 +127,8 @@ The **volume controls** sit at the **lower right**, on the same row as Pause / S
 
 ### 4.3 Colors and progress indicator
 - **Color by phase:** during **Work** the period name, the digits and the progress bar use the **work color** chosen in Settings (default **green**). During **Rest, Cycle Rest and Get Ready** they are always **red**. The color stays the same for the whole phase; the last 5 seconds are announced by the beeps.
-- The progress indicator is a thick bar under the digits that fills from left to right as the phase elapses (empty when a period starts, full when it ends). It animates smoothly and does not jump once per second. (The Timer screen keeps its ring around the digits.)
+- The progress indicator is a thick bar under the digits that fills from left to right as the phase elapses (empty when a period starts, full when it ends). It animates smoothly and does not jump once per second.
+- **One style for every progress bar in the app** (the Run screen's bar and workout timeline, the Timer screen's bar, the class progress band): rounded pills with fine diagonal stripes over a shaded fill in the period's color. The bar under the counter has stripes that move while it runs (still when paused, done, or when the system asks for reduced motion) and a bright end that glows in the period's color. On the workout timeline each period is its own rounded pill with a small gap between periods, and "now" is a glowing white pill. Rounds and cycles in the panel are rings that light up with a soft glow when done (green rounds, blue cycles).
 
 ### 4.4 Audio cues
 Every phase (Get Ready, Work, Rest, Cycle Rest) ends with the same **5-beep countdown**:
@@ -232,7 +233,7 @@ A **Timers** tab in the top bar (between Routines and Settings) holds simple sin
 - **List:** each timer is a **square tile, 4 per row**, in the same style as the routine cards: the **DURATION** large in the middle and at the bottom **▶ Start**, **Edit** (pencil) and **Delete** (trash, asks for confirmation). Timers are always **sorted from short to long**, row by row (shortest at the top left; no manual reordering). The header shows the count and a **“+ New Timer”** button.
 - A new installation (no saved timers yet) creates four presets, so the page is never empty on first open: **2, 3, 5 and 10 minutes**. If the user later deletes them all, they are not re-created.
 - **Editor:** **Minutes** (0–180) and **Seconds** (0–59) with the − / + control (§5.3). Duration must be 0:01–3:00:00; a live “Duration” preview is shown. Save / Cancel only (navigation is locked while editing). Timers have **no name**: they are identified by their duration (tiles show only the duration; the Timer screen and the delete dialog refer to it in words, e.g. “2 minutes”).
-- **Timer screen** (full window, like the Run view): the duration in words at the top (e.g. “Timer: 2 minutes”), a **TIMER** label, a **large countdown** inside the same **progress ring** as the Run view (in the work color), **PAUSE / RESUME** and **■ STOP** buttons, and a volume slider with mute at the lower right.
+- **Timer screen** (full window, like the Run view): the duration in words at the top (e.g. “Timer: 2 minutes”), a **TIMER** label, a **large countdown** with the same **progress bar** under it as the Run view (in the work color, filling from left to right), **PAUSE / RESUME** and **■ STOP** buttons, and a volume slider with mute at the lower right.
   - Beeps: 4 short work beeps in the last 4 seconds and the finish bell at 0:00.
   - Voice: **"Start!"** when the timer starts and **"Ten!"** 10 seconds before the end (timers longer than 10 s), following the same Settings switches, volume and Mute as in a workout. At the end the label shows **TIME'S UP**, with **↻ Start over** and **← Back to timers**.
   - Stop ends the timer right away (no confirmation). Keyboard: Space = pause/resume, Esc = stop, F = fullscreen, Enter at the end = back.
@@ -281,7 +282,7 @@ The admin area is a plain **Settings screen with no PIN or password**. It holds 
 | Work beep sound | Dropdown next to the work volume; plays the sound when changed | Classic beep / Soft beep / High beep / Low beep / Gym bell | Gym bell |
 | Rest beep sound | Dropdown next to the rest volume; plays the sound when changed | Classic beep / Soft beep / High beep / Low beep / Gym bell | Soft beep |
 | Show remaining times | Checkbox: show "Cycle remaining" and "Total remaining" on the Run screen | on / off | on |
-| Work color | Color picker (with a few presets) for the digits and ring during Work | any color except red, which is reserved for rest | Green `#30D158` |
+| Work color | Color picker (with a few presets) for the digits and progress bar during Work | any color except red, which is reserved for rest | Green `#30D158` |
 | Counter digit size | − / + number control (§5.3, step 5 %) + slider, with live preview | 10 – 60 % of window height | 40 % |
 | Mute | Toggle, also available on the run screen | on / off | off |
 | "Start!" call | Toggle + Test button: voice "Start!" at the start of each work period | on / off | on |
@@ -382,7 +383,7 @@ Both beep volumes and Mute can also be changed from the Run screen (§4.2).
 3. Every numeric field can be changed with the − / + buttons (including press-and-hold) and by typing a value, as described in §5.3.
 4. A run follows exactly the phase sequence in §3.1, including the 5 s Get Ready, the rest between cycles replacing the last Rest of each cycle, and the skipped final Rest. This is verified by unit tests.
 5. The countdown digits are readable from 3 m away at the default size, and the size and color settings take effect immediately.
-6. During Work the digits and ring use the work color (default green); during Rest, Cycle Rest and Get Ready they are red. During the last 5 s of every phase, 4 short beeps play, and the 5th beep is long and marks the phase change.
+6. During Work the digits and progress bar use the work color (default green); during Rest, Cycle Rest and Get Ready they are red. During the last 5 s of every phase, 4 short beeps play, and the 5th beep is long and marks the phase change.
 7. Pause freezes time and sound, and Resume continues with less than 100 ms drift.
 8. With the tab in the background for 60 s or more, beeps still play on time. When the user returns, the display shows the correct time and phase, and total drift over a 10-minute routine is under 250 ms.
 9. The volume setting changes beep loudness, and 0 % or Mute is silent.
@@ -417,7 +418,7 @@ Both beep volumes and Mute can also be changed from the Run screen (§4.2).
 | Mac hardware | Universal binary for Apple Silicon and Intel, macOS 10.15+ (older Macs supported) |
 | Mac build | Built by a GitHub Actions workflow on a GitHub-hosted Mac, **only when explicitly requested** (manual run, not on every push); the .dmg is published as a GitHub Release. Ad-hoc signed (not notarized). |
 | Exercise names, voice, history | Not needed |
-| Timers | Top-bar **Timers** tab with preset countdown timers (default 2/3/5/10 min on a new installation) as square tiles, 4 per row, sorted short to long from the top left; each has Start, Edit, Delete; the Timer screen has a large countdown with the progress ring, Pause and Stop |
+| Timers | Top-bar **Timers** tab with preset countdown timers (default 2/3/5/10 min on a new installation) as square tiles, 4 per row, sorted short to long from the top left; each has Start, Edit, Delete; the Timer screen has a large countdown with the progress bar, Pause and Stop |
 | Top bar | Routines and Timers as large centered buttons; Settings, Instructions and About as text on the right (no icon tabs) |
 | Stopwatch | Third main tab: counts up hh:mm:ss with Start/Pause, Reset and Stop; navigation locked until Stop |
 | Classes | First main tab (**Classes**): lists of routines and timers that play one after the other, built in an editor (routines left, timers right; reorder with ↑ / ↓) and stored only with **Save class**; a saved class is started from the list or its page; Stop returns to the class page, which marks done items ✓ and the one playing now, with Continue class |
