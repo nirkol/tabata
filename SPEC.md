@@ -164,7 +164,12 @@ The countdown **and the beeps must keep running** when the window or tab is not 
 
 Implementation requirements:
 - **Never compute time by counting `setInterval` ticks.** Browsers throttle timers in background tabs to 1 per second or less. Remaining time is always computed as `endTimestamp - performance.now()`.
-- **Schedule beeps ahead of time on the Web Audio clock.** At phase start, or on resume, schedule the whole remaining sequence of beeps, or at least the next few phases, with `audioContext.currentTime + offset`. The audio clock is not throttled in background tabs. On Pause, cancel the scheduled beeps; on Resume, schedule them again.
+- **Schedule beeps ahead of time on the Web Audio clock, timed from the screen's clock.** Each beep is handed to the audio clock shortly before it is due, with its time worked out from the same clock the countdown uses (`performance.now()`), so a beep sounds exactly when the digits change:
+  - While the window is visible, beeps are scheduled only **1.5 s ahead** and each one is timed when it comes up, so the audio clock and the screen clock can't drift apart over a long workout. While the window is hidden, the rest of the run (up to 10 minutes) is scheduled at once, because background tabs may run timers rarely; the audio clock itself is not throttled.
+  - **Delay to the speakers is compensated:** the time a sound reaches the speakers (the browser's output timestamp, or its reported output latency) is taken into account, so the beep is *heard* on time, also with Bluetooth speakers or AirPods.
+  - **Audio start-up:** if audio is still waking up when Start is pressed (its clock not yet running), nothing is scheduled until it runs, so the start-up delay doesn't make the beeps late. A countdown beep that would come more than 0.5 s late is skipped; the finish sound still plays.
+  - In the Mac app, the voice cues **"Start!" and "Ten!"** (pre-rendered clips) are scheduled on the audio clock the same way, so they're in time with the beeps and the screen.
+  - On Pause, the scheduled beeps and cues are cancelled; on Resume, they're scheduled again.
 - Because background timers may be delayed, phase advancement must also be computed from timestamps. When the tab comes back into focus, the engine immediately catches up to the correct phase.
 - The `AudioContext` is created or resumed on the first user click (the Start button), because browsers block autoplay otherwise.
 - Request a **Screen Wake Lock** while running, so the display doesn't sleep mid-workout.

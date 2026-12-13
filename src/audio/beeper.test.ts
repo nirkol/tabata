@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEEP_STYLES, Beeper, SCHEDULE_AHEAD_MS, type AudioContextLike } from './beeper';
+import { BEEP_STYLES, Beeper, LATE_SKIP_SEC, SCHEDULE_AHEAD_MS, VISIBLE_AHEAD_MS, type AudioContextLike } from './beeper';
 import { beepSchedule, buildPhases } from '../timer/engine';
 
 /** Records every oscillator the beeper starts/stops on a fake audio clock. */
@@ -50,10 +50,16 @@ function uniqueStarts(list: { start: number }[]): number[] {
 
 const routine = { workSec: 20, restSec: 10, intervals: 2, sets: 1, setRestSec: 60 }; // G5 W20 R10 W20 = 55 s
 
+/**
+ * A beeper on a fixed screen clock with the window hidden, so the whole schedule is handed to the
+ * audio clock at once (as in a background tab): offsets can be checked against the fake audio clock.
+ */
+const farAhead = (ctx: AudioContextLike) => new Beeper(() => ctx, () => 0, () => true);
+
 describe('Beeper', () => {
   it('schedules every beep on the audio clock at the right offsets', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     const beeps = beepSchedule(buildPhases(routine));
     b.startRun(beeps, 0, 1);
     // 4 phases × (4 short + 1 end) = 20 beeps, but the finish sound is 3 strikes → 22 distinct start times
@@ -70,7 +76,7 @@ describe('Beeper', () => {
 
   it('cancels scheduled beeps on pause and reschedules from the resume point', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     const beeps = beepSchedule(buildPhases(routine));
     b.startRun(beeps, 0, 1);
     b.cancel();
@@ -89,14 +95,14 @@ describe('Beeper', () => {
 
   it('scales offsets with the speed flag', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     b.startRun(beepSchedule(buildPhases(routine)), 0, 10);
     expect(started[0].start).toBeCloseTo(100.1);
   });
 
   it('only schedules beeps inside the look-ahead window, and sync() adds the rest', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     const long = { workSec: 600, restSec: 180, intervals: 20, sets: 10, setRestSec: 300 };
     const beeps = beepSchedule(buildPhases(long));
     b.startRun(beeps, 0, 1);
@@ -112,7 +118,7 @@ describe('Beeper', () => {
 
   it('volume 0 and mute are silent; work and rest volumes are separate', () => {
     const { ctx } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     b.setVolume('work', 0.7);
     b.setVolume('rest', 0.4);
     expect(b.outputGain('work')).toBe(0.7);
@@ -131,7 +137,7 @@ describe('Beeper', () => {
   it('plays the selected style for each of work and rest', () => {
     const firstFreqs = (style: (typeof BEEP_STYLES)[number]) => {
       const { ctx, started } = fakeContext();
-      const b = new Beeper(() => ctx);
+      const b = farAhead(ctx);
       b.setStyle('work', style);
       b.setStyle('rest', style);
       b.test('work');
@@ -142,7 +148,7 @@ describe('Beeper', () => {
     expect(new Set(all).size).toBe(5);
 
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     b.setStyle('rest', 'low');
     b.startRun(beepSchedule(buildPhases(routine)), 0, 1);
     // Get Ready now uses the low beep; the work beeps keep the default bell.
@@ -153,7 +159,7 @@ describe('Beeper', () => {
 
   it('plays a four-note rising "ta-da" fanfare on the work volume', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     const ms = b.fanfare();
     expect(ms).toBeGreaterThan(400);
     const notes = uniqueStarts(started).map((t) => started.find((o) => +o.start.toFixed(6) === t)!.freq);
@@ -163,7 +169,7 @@ describe('Beeper', () => {
 
   it('uses a different sound for rest beeps than for work beeps', () => {
     const { ctx, started } = fakeContext();
-    const b = new Beeper(() => ctx);
+    const b = farAhead(ctx);
     b.startRun(beepSchedule(buildPhases(routine)), 0, 1);
     // First 5 beeps are Get Ready (rest sound), the next 4 short ones end the first Work.
     const restShort = started.filter((o) => o.start === 101);
@@ -221,5 +227,137 @@ describe('Beeper clips (Mac voice cues)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(fellBack).toBe(true);
     expect(sources).toHaveLength(0);
+  });
+});
+
+describe('Beeper timing against the screen clock (Mac app sync)', () => {
+  /** A fake context plus a controllable screen clock (ms) and visibility. */
+  function rig(extra: Partial<Record<'outputLatency' | 'baseLatency', number>> & { state?: string } = {}) {
+    const { ctx, started } = fakeContext();
+    const c = ctx as AudioContextLike & { currentTime: number; state: string; outputLatency?: number; baseLatency?: number; getOutputTimestamp?: () => AudioTimestamp };
+    if (extra.state) c.state = extra.state;
+    if (extra.outputLatency !== undefined) c.outputLatency = extra.outputLatency;
+    if (extra.baseLatency !== undefined) c.baseLatency = extra.baseLatency;
+    const clock = { now: 5000, hidden: false };
+    const b = new Beeper(() => c, () => clock.now, () => clock.hidden);
+    return { b, c, clock, started };
+  }
+  const beeps = beepSchedule(buildPhases(routine)); // first beep at 1 s, Get Ready ends at 5 s
+
+  it('while visible, only the next 1.5 s are scheduled; later beeps are timed when they come up', () => {
+    const { b, c, clock, started } = rig();
+    b.startRun(beeps, 0, 1);
+    expect(uniqueStarts(started)).toEqual([101]); // only the beep at 1 s
+    // 2 s later on both clocks, the next ones are added at the right audio times.
+    clock.now += 2000;
+    c.currentTime += 2;
+    b.sync(2000);
+    expect(uniqueStarts(started)).toEqual([101, 102, 103]);
+    expect(VISIBLE_AHEAD_MS).toBeLessThan(2000);
+  });
+
+  it('corrects drift between the audio clock and the screen clock', () => {
+    const { b, c, clock, started } = rig();
+    b.startRun(beeps, 0, 1);
+    // The audio clock ran 80 ms slower than the screen clock over 3 s (or audio started late).
+    clock.now += 3000;
+    c.currentTime += 2.92;
+    b.sync(3000);
+    // The beep due at 4 s on screen (1 s from now) is put 1 s from the audio clock's *now*.
+    const at4 = uniqueStarts(started).find((t) => t > 103);
+    expect(at4).toBeCloseTo(103.92);
+  });
+
+  it('waits for audio to start before scheduling, so the start-up delay does not make beeps late', () => {
+    const { b, c, clock, started } = rig({ state: 'suspended' });
+    b.startRun(beeps, 0, 1);
+    expect(started).toHaveLength(0);
+    // Audio starts 300 ms later; its clock begins at 100 then.
+    clock.now += 300;
+    c.state = 'running';
+    b.sync(300);
+    // The 1 s beep is 0.7 s away on screen, so 0.7 s from the audio clock's now (not 1 s).
+    expect(uniqueStarts(started)[0]).toBeCloseTo(100.7);
+  });
+
+  it('plays sounds early by the delay to the speakers (reported latency)', () => {
+    const { b, started } = rig({ outputLatency: 0.2 });
+    b.startRun(beeps, 0, 1);
+    expect(uniqueStarts(started)[0]).toBeCloseTo(100.8);
+  });
+
+  it('uses the output timestamp (sound reaching the speakers) when the browser gives one', () => {
+    const { b, c, started } = rig({ baseLatency: 0.01 });
+    // The sample at audio time 100.0 reaches the speakers at screen time 5250 (250 ms output delay).
+    c.getOutputTimestamp = () => ({ contextTime: 100, performanceTime: 5250 });
+    b.startRun(beeps, 0, 1);
+    // Heard at screen time 6000 → audio time 100 + (6000 - 5250) / 1000.
+    expect(uniqueStarts(started)[0]).toBeCloseTo(100.75);
+  });
+
+  it('skips countdown beeps that are already too late, but still plays the finish', () => {
+    const { b, c, clock, started } = rig({ state: 'suspended' });
+    const list = [
+      { atMs: 1000, kind: 'short' as const, sound: 'rest' as const },
+      { atMs: 2000, kind: 'finish' as const, sound: 'work' as const },
+    ];
+    b.startRun(list, 0, 1);
+    // Audio only starts 2.7 s later: the short beep is 1.7 s late (skipped), the finish 0.7 s
+    // late (more than LATE_SKIP_SEC, but it still plays, right away).
+    expect(LATE_SKIP_SEC).toBeLessThan(0.7);
+    clock.now += 2700;
+    c.state = 'running';
+    b.sync(2700);
+    expect(started.filter((o) => o.freq === 587)).toHaveLength(0); // no soft short beep
+    expect(uniqueStarts(started)[0]).toBeCloseTo(100); // finish starts now
+    expect(uniqueStarts(started)).toHaveLength(3); // three strikes
+  });
+});
+
+describe('Scheduled voice cues (Mac app)', () => {
+  function clipRig() {
+    const sources: { when: number; offset: number; stopped: boolean }[] = [];
+    const buffer = { sampleRate: 1000, getChannelData: () => new Float32Array([0.5]) } as unknown as AudioBuffer;
+    const { ctx } = fakeContext();
+    const c = Object.assign(ctx, {
+      createBufferSource: () => {
+        const rec = { when: NaN, offset: NaN, stopped: false };
+        sources.push(rec);
+        return {
+          buffer: null,
+          connect() {},
+          disconnect() {},
+          onended: null,
+          start: (t: number, offset: number) => Object.assign(rec, { when: t, offset }),
+          stop: () => (rec.stopped = true),
+        } as unknown as AudioBufferSourceNode;
+      },
+      decodeAudioData: (_d: ArrayBuffer, ok: (b: AudioBuffer) => void) => ok(buffer),
+    });
+    const b = new Beeper(() => c, () => 0, () => true);
+    return { b, c, sources };
+  }
+
+  it('plays "Start!" and "Ten!" on the audio clock at their points of the run, like the beeps', async () => {
+    const { b, sources } = clipRig();
+    b.addClip('cue-start', new ArrayBuffer(10));
+    b.addClip('cue-ten', new ArrayBuffer(10));
+    b.unlock();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(b.clipReady('cue-start')).toBe(true);
+    b.startRun(beepSchedule(buildPhases(routine)), 0, 1, [
+      { atMs: 5000, clip: 'cue-start' },
+      { atMs: 15000, clip: 'cue-ten' },
+    ]);
+    expect(sources.map((x) => x.when)).toEqual([105, 115]);
+    // Pause stops them.
+    b.cancel();
+    expect(sources.every((x) => x.stopped)).toBe(true);
+  });
+
+  it('a clip that is not decoded yet is not scheduled', () => {
+    const { b } = clipRig();
+    b.addClip('cue-start', new ArrayBuffer(10));
+    expect(b.clipReady('cue-start')).toBe(false);
   });
 });

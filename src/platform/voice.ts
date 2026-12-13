@@ -1,4 +1,4 @@
-import type { Beeper } from '../audio/beeper';
+import type { Beeper, ClipCue } from '../audio/beeper';
 import { isNative } from './native';
 
 /** The spoken cues: "Start!" when a work period begins, "Ten!" 10 s before it ends. */
@@ -26,6 +26,27 @@ export function sayCue(cue: VoiceCue, volume: number): void {
 }
 
 let cueBeeper: Beeper | null = null;
+
+/**
+ * Mac app: the voice cues of a run that can be played by the beeper on the audio clock (their
+ * recorded clip is ready), so they are timed exactly like the beeps, including the delay to
+ * the speakers. `covers` lists the cues handled that way; the screen says the others itself.
+ */
+export function scheduledVoiceCues(
+  beeper: Beeper,
+  cues: readonly { atMs: number; cue: VoiceCue }[],
+): { clips: ClipCue[]; covers: Set<VoiceCue> } {
+  const covers = new Set<VoiceCue>();
+  if (!isNative()) return { clips: [], covers };
+  const clips: ClipCue[] = [];
+  for (const c of cues) {
+    const clip = `cue-${c.cue}`;
+    if (!beeper.clipReady(clip)) continue;
+    covers.add(c.cue);
+    clips.push({ atMs: c.atMs, clip });
+  }
+  return { clips, covers };
+}
 
 /**
  * Mac app: renders "Start!" and "Ten!" once with macOS's voice and hands the audio to the

@@ -1,7 +1,7 @@
 import type { Routine } from '../routines/model';
-import { PHASE_LABELS, TimerEngine, beepSchedule, cycleEndDue, startCallDue, tenCallDue, type Snapshot } from '../timer/engine';
+import { PHASE_LABELS, TimerEngine, beepSchedule, cycleEndDue, startCallDue, tenCallDue, voiceCueTimes, type Snapshot } from '../timer/engine';
 import { pickPraise } from '../storage/storage';
-import { sayCue, sayText } from '../platform/voice';
+import { sayCue, sayText, scheduledVoiceCues } from '../platform/voice';
 import { formatClock, formatCountdown } from '../timer/format';
 import type { App, ClassContext, Screen } from './app';
 import { classAdvance } from './classAdvance';
@@ -24,6 +24,9 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Scree
   const engine = new TimerEngine(routine, () => performance.now(), app.speed);
   // With "Start!" on (and not muted), the voice replaces the long beep at the end of rest.
   const beeps = beepSchedule(engine.phases, { voiceStart: app.settings.startCall && !app.settings.muted });
+  // Mac app: "Start!" and "Ten!" play on the audio clock with the beeps (same timing); the screen
+  // only says the cues that aren't handled that way.
+  const voice = scheduledVoiceCues(app.beeper, voiceCueTimes(engine.phases, { start: app.settings.startCall, ten: app.settings.tenCall }));
 
   // --- Elements ---
   // Center: the period, the large counter and a bar under it that fills from left to right as the period runs.
@@ -151,7 +154,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Scree
     // Voice cues on top of the beeps: "Start!" when a Work period begins, "Ten!" 10 s before it ends.
     if (startCallDue(s, startCalledPhase)) {
       startCalledPhase = s.phaseIndex;
-      if (app.settings.startCall && !app.settings.muted) sayCue('start', app.settings.volume);
+      if (app.settings.startCall && !app.settings.muted && !voice.covers.has('start')) sayCue('start', app.settings.volume);
     }
     // End of a cycle (the Rest between cycles begins): encouragement, shown for the whole rest.
     if (cycleEndDue(s, praisedPhase)) {
@@ -161,7 +164,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Scree
     if (s.status !== 'done' && s.phase?.kind !== 'setRest' && !praiseLine.hidden) showPraise(null);
     if (tenCallDue(s, tenCalledPhase)) {
       tenCalledPhase = s.phaseIndex;
-      if (app.settings.tenCall && !app.settings.muted) sayCue('ten', app.settings.volume);
+      if (app.settings.tenCall && !app.settings.muted && !voice.covers.has('ten')) sayCue('ten', app.settings.volume);
     }
     const done = s.status === 'done';
     const phase = s.phase;
@@ -281,7 +284,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Scree
     } else if (status === 'paused') {
       app.beeper.unlock();
       engine.resume();
-      app.beeper.startRun(beeps, engine.elapsedMs(), engine.speed);
+      app.beeper.startRun(beeps, engine.elapsedMs(), engine.speed, voice.clips);
       void requestWakeLock();
     }
     render();
@@ -351,7 +354,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext): Scree
 
   // --- Start (we're inside the Start click, so audio is unlocked) ---
   engine.start();
-  app.beeper.startRun(beeps, 0, engine.speed);
+  app.beeper.startRun(beeps, 0, engine.speed, voice.clips);
   void requestWakeLock();
   attach();
   render();

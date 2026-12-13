@@ -69,6 +69,14 @@ export function countdownBeeps(durationSec: number): Beep[] {
   return beeps;
 }
 
+/** When the spoken cues fall in a timer: "Start!" at 0, "Ten!" 10 s before the end (timers over 10 s). */
+export function timerVoiceCueTimes(durationSec: number, opts: { start: boolean; ten: boolean }): { atMs: number; cue: 'start' | 'ten' }[] {
+  const cues: { atMs: number; cue: 'start' | 'ten' }[] = [];
+  if (opts.start) cues.push({ atMs: 0, cue: 'start' });
+  if (opts.ten && durationSec > TEN_CALL_SEC) cues.push({ atMs: (durationSec - TEN_CALL_SEC) * 1000, cue: 'ten' });
+  return cues;
+}
+
 /** "Start!" is said once, right when the timer starts (skipped if it's caught up late). */
 export function timerStartCallDue(c: Countdown, alreadyCalled: boolean): boolean {
   return !alreadyCalled && c.getStatus() === 'running' && c.elapsedMs() < TEN_CALL_WINDOW_MS;

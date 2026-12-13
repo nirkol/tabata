@@ -107,6 +107,20 @@ export function tenCallDue(s: Snapshot, lastCalledPhase: number): boolean {
 }
 
 /**
+ * When the spoken cues fall in a run: "Start!" at the start of each Work period, "Ten!" 10 s
+ * before the end of each Work period longer than 10 s (same moments as startCallDue / tenCallDue).
+ */
+export function voiceCueTimes(phases: readonly Phase[], opts: { start: boolean; ten: boolean }): { atMs: number; cue: 'start' | 'ten' }[] {
+  const cues: { atMs: number; cue: 'start' | 'ten' }[] = [];
+  for (const p of phases) {
+    if (p.kind !== 'work') continue;
+    if (opts.start) cues.push({ atMs: p.startMs, cue: 'start' });
+    if (opts.ten && p.durationSec > TEN_CALL_SEC) cues.push({ atMs: p.endMs - TEN_CALL_SEC * 1000, cue: 'ten' });
+  }
+  return cues;
+}
+
+/**
  * Every beep of a run (SPEC §4.4): short beeps at 4/3/2/1 s before the end of each
  * phase (only those that fit inside the phase), then a long beep at the phase change.
  * The very last phase ends with the "finish" sound instead of the long beep.

@@ -1,5 +1,5 @@
-import { Countdown, countdownBeeps, timerStartCallDue, timerTenCallDue } from '../timers/countdown';
-import { sayCue } from '../platform/voice';
+import { Countdown, countdownBeeps, timerStartCallDue, timerTenCallDue, timerVoiceCueTimes } from '../timers/countdown';
+import { sayCue, scheduledVoiceCues } from '../platform/voice';
 import { timerTitle, type PresetTimer } from '../timers/model';
 import { formatCountdown } from '../timer/format';
 import { isNative, setNativeKeepAwake, toggleFullscreen as platformToggleFullscreen } from '../platform/native';
@@ -18,6 +18,8 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
   const cls = ctx ? classAdvance(ctx, CLASS_NEXT_DELAY_SEC, app.speed) : null;
   const countdown = new Countdown(timer.durationSec, () => performance.now(), app.speed);
   const beeps = countdownBeeps(timer.durationSec);
+  // Mac app: "Start!" and "Ten!" play on the audio clock with the beeps (see runScreen).
+  const voice = scheduledVoiceCues(app.beeper, timerVoiceCueTimes(timer.durationSec, { start: app.settings.startCall, ten: app.settings.tenCall }));
   const title = timerTitle(timer);
 
   // --- Elements (same layout and classes as the Run screen) ---
@@ -90,11 +92,11 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
     // Voice cues, as in a workout: "Start!" when the timer starts, "Ten!" 10 s before the end.
     if (timerStartCallDue(countdown, startCalled)) {
       startCalled = true;
-      if (app.settings.startCall && !app.settings.muted) sayCue('start', app.settings.volume);
+      if (app.settings.startCall && !app.settings.muted && !voice.covers.has('start')) sayCue('start', app.settings.volume);
     }
     if (timerTenCallDue(countdown, tenCalled)) {
       tenCalled = true;
-      if (app.settings.tenCall && !app.settings.muted) sayCue('ten', app.settings.volume);
+      if (app.settings.tenCall && !app.settings.muted && !voice.covers.has('ten')) sayCue('ten', app.settings.volume);
     }
     const done = status === 'done';
     const text = done ? '0:00' : formatCountdown(countdown.remainingMs());
@@ -188,7 +190,7 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
     } else if (status === 'paused') {
       app.beeper.unlock();
       countdown.resume();
-      app.beeper.startRun(beeps, countdown.elapsedMs(), countdown.speed);
+      app.beeper.startRun(beeps, countdown.elapsedMs(), countdown.speed, voice.clips);
       void requestWakeLock();
     }
     render();
@@ -258,7 +260,7 @@ export function timerRunScreen(app: App, timer: PresetTimer, ctx?: ClassContext)
 
   // --- Start (inside the Start click, so audio is unlocked) ---
   countdown.start();
-  app.beeper.startRun(beeps, 0, countdown.speed);
+  app.beeper.startRun(beeps, 0, countdown.speed, voice.clips);
   void requestWakeLock();
   attach();
   render();
