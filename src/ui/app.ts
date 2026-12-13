@@ -19,6 +19,7 @@ import { timerRunScreen } from './timerRunScreen';
 import { stopwatchScreen } from './stopwatchScreen';
 import { classesScreen } from './classesScreen';
 import { classEditorScreen, classScreen } from './classScreen';
+import { BARS_STYLE_NAMES, type BarsStyle } from './progressStyles';
 
 export interface Screen {
   el: HTMLElement;
@@ -82,7 +83,7 @@ type Route =
   | { name: 'settings' }
   | { name: 'help' }
   | { name: 'about' }
-  | { name: 'run'; routineId: string; inClass?: boolean }
+  | { name: 'run'; routineId: string; inClass?: boolean; bars?: BarsStyle }
   | { name: 'timers' }
   | { name: 'timerEditor'; timerId: string | null }
   | { name: 'timerRun'; timerId: string; inClass?: boolean }
@@ -135,6 +136,15 @@ export class App {
         h('button', { class: 'tab tab-main', 'data-route': 'list', 'data-testid': 'nav-routines', onclick: () => this.go({ name: 'list' }) }, 'Routines'),
         h('button', { class: 'tab tab-main', 'data-route': 'timers', 'data-testid': 'nav-timers', onclick: () => this.go({ name: 'timers' }) }, 'Timers'),
         h('button', { class: 'tab tab-main', 'data-route': 'stopwatch', 'data-testid': 'nav-stopwatch', onclick: () => this.go({ name: 'stopwatch' }) }, 'Stopwatch'),
+        // TEMPORARY: preview three progress-bar designs of the Run screen with the highlighted routine.
+        h(
+          'div',
+          { class: 'design-tabs', title: 'Preview progress-bar designs (temporary)' },
+          h('span', { class: 'design-tabs-label' }, 'Bars'),
+          ...([1, 2, 3] as const).map((n) =>
+            h('button', { class: 'tab tab-design', 'data-testid': `nav-bars-${n}`, title: `Progress bars ${n}: ${BARS_STYLE_NAMES[n]}`, onclick: () => this.previewBars(n) }, String(n)),
+          ),
+        ),
       ),
       h(
         'nav',
@@ -215,7 +225,7 @@ export class App {
         drop(route.inClass ? 'class' : 'routine');
         const routine = this.routines.find((r) => r.id === route.routineId);
         if (!routine) return this.go({ name: 'list' });
-        screen = runScreen(this, routine, route.inClass ? this.classContext() ?? undefined : undefined);
+        screen = runScreen(this, routine, route.inClass ? this.classContext() ?? undefined : undefined, route.bars);
         break;
       }
       case 'classes':
@@ -384,6 +394,14 @@ export class App {
       this.saveRoutines([started, ...this.routines.filter((r) => r !== started)]);
     }
     this.go({ name: 'run', routineId: id });
+  }
+
+  /** TEMPORARY: runs the highlighted routine with progress-bar design 1, 2 or 3 (for comparing). */
+  previewBars(style: BarsStyle): void {
+    const id = this.lastUsedId ?? this.routines[0]?.id;
+    if (!id) return this.go({ name: 'list' });
+    this.beeper.unlock();
+    this.go({ name: 'run', routineId: id, bars: style });
   }
 
   /** Starts a preset timer. Must be called from a user gesture so audio can start. */
