@@ -104,7 +104,7 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext, bars?:
   );
 
   // TEMPORARY: progress-bar design options (Bars 1 / 2 / 3 in the top bar).
-  const barsUpdate = bars ? applyBarsStyle(bars, { el, timeline, progress, phases: engine.phases, totalMs: engine.totalMs }) : null;
+  if (bars) applyBarsStyle(bars, el);
 
   // In a class: the class progress band takes the top 10% of the screen.
   if (cls) {
@@ -197,7 +197,6 @@ export function runScreen(app: App, routine: Routine, ctx?: ClassContext, bars?:
     tlMarker.style.left = `${pct}%`;
 
     panel.update(s);
-    barsUpdate?.(s);
     cls?.setProgress(s.elapsedMs / s.totalMs);
     muteBtn.textContent = app.settings.muted ? '🔇' : '🔊';
     muteBtn.setAttribute('aria-label', app.settings.muted ? 'Unmute' : 'Mute');

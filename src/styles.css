@@ -2343,254 +2343,245 @@ kbd {
   font-weight: 700;
   white-space: nowrap;
 }
-.pb-labels {
-  width: min(90%, 1000px);
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: clamp(13px, 1.9vh, 20px);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+
+/* Shared by the three new options: each period of the timeline is its own rounded pill
+   (same height as before), with a small gap between periods. */
+.bars-v1 .tl-layer,
+.bars-v2 .tl-layer,
+.bars-v3 .tl-layer {
+  border-radius: 999px;
+  gap: 3px;
+  overflow: visible;
 }
-.pb-label {
-  color: var(--text);
-  font-weight: 600;
+.bars-v1 .tl-seg,
+.bars-v2 .tl-seg,
+.bars-v3 .tl-seg {
+  border-radius: 999px;
+  box-shadow: none;
 }
-.pb-cap {
-  font-size: 0.72em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.bars-v1 .run-progress,
+.bars-v2 .run-progress,
+.bars-v3 .run-progress,
+.bars-v1 .run-progress-fill,
+.bars-v2 .run-progress-fill,
+.bars-v3 .run-progress-fill {
+  border-radius: 999px;
+}
+/* The fill keeps a round "now" knob at its end, so the track must not clip it. */
+.bars-v1 .run-progress,
+.bars-v2 .run-progress,
+.bars-v3 .run-progress {
+  overflow: visible;
+}
+.bars-v1 .run-progress-fill,
+.bars-v2 .run-progress-fill,
+.bars-v3 .run-progress-fill {
+  position: relative;
+  min-width: 1px;
 }
 
-/* ---------- Bars 1: Precision ---------- */
-/* Thin, square-cut lines with clear gaps; no glow, no pill shapes. */
-.bars-v1 .timeline {
-  height: 8px;
-  margin: 12px 0 6px;
-}
-.bars-v1 .tl-layer {
-  border-radius: 2px;
-}
-.bars-v1 .tl-seg {
-  box-shadow: inset -3px 0 0 #000;
+/* ---------- Bars 1: Satin ---------- */
+/* Soft satin shading (light top, deeper bottom) and a white knob with a colored center. */
+.bars-v1 .tl-seg,
+.bars-v1 .run-progress-fill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(0, 0, 0, 0.22) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
 }
 .bars-v1 .tl-plan {
-  opacity: 0.22;
-}
-.bars-v1 .tl-marker {
-  top: -6px;
-  bottom: -6px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 0;
-  box-shadow: none;
+  opacity: 0.3;
 }
 .bars-v1 .run-progress {
-  height: 4px;
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
 }
-.bars-v1 .run-progress-fill {
-  border-radius: 0;
+/* Timeline "now": a round white knob, a bit taller than the bar, with a soft shadow. */
+.bars-v1 .tl-marker {
+  top: 50%;
+  bottom: auto;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #e9e9ee 55%, #c4c4cc 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
-/* Rounds and cycles as slim segments instead of dots. */
-.bars-v1 .run-dots {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 3px;
+.bars-v1 .tl-marker::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--phase-color, #888);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.bars-v1 .run-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -13px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #e9e9ee 55%, #c4c4cc 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 0 0 7px transparent;
 }
 .bars-v1 .run-dot {
-  width: auto;
-  height: 4px;
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
 }
 .bars-v1 .run-dot.done {
-  background: var(--work-color);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 60%), var(--work-color);
 }
 .bars-v1 .run-dots-cycles .run-dot.done {
-  background: var(--accent);
-}
-.bars-v1 .run-dot.current {
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: none;
-}
-.bars-v1 .run-dots-cycles .run-dot.current {
-  background: var(--accent);
-  opacity: 0.55;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 60%), var(--accent);
 }
 
-/* ---------- Bars 2: Instrument ---------- */
-/* A gym-clock look: flat blocks, and the period as second ticks that light up. */
-.bars-v2 .timeline {
-  height: 14px;
-  margin: 12px 0 6px;
-}
-.bars-v2 .tl-layer {
-  border-radius: 0;
-}
-.bars-v2 .tl-seg {
-  box-shadow: inset -4px 0 0 #000;
+/* ---------- Bars 2: Motion stripes ---------- */
+/* Fine diagonal stripes over a shaded fill; the bar under the counter's stripes move while it runs,
+   and its end glows. The timeline "now" is a glowing pill. */
+.bars-v2 .tl-seg,
+.bars-v2 .run-progress-fill {
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.16) 0 6px, rgba(255, 255, 255, 0) 6px 12px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(0, 0, 0, 0.2) 100%);
 }
 .bars-v2 .tl-plan {
-  opacity: 0.2;
-}
-.bars-v2 .tl-marker {
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 0;
-  box-shadow: 0 0 0 2px #000;
+  opacity: 0.28;
 }
 .bars-v2 .run-progress {
-  display: none;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
-.pb-ticks {
-  width: min(90%, 1000px);
-  height: clamp(14px, 2.4vh, 24px);
-  margin-top: 1.2vh;
-  display: flex;
-  gap: 3px;
+.bars-v2 .run-progress-fill {
+  background-size: 17px 17px, auto;
+  animation: bars-stripes 0.9s linear infinite;
+  box-shadow: 0 0 14px var(--phase-color, transparent);
 }
-.pb-tick {
-  flex: 1 1 0;
-  min-width: 2px;
-  background: rgba(255, 255, 255, 0.1);
+.bars-v2.paused .run-progress-fill,
+.bars-v2.done .run-progress-fill {
+  animation: none;
 }
-.pb-tick.on {
-  background: var(--phase-color, var(--text));
+@keyframes bars-stripes {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 17px 0, 0 0;
+  }
 }
-.pb-tick.now {
-  background: rgba(255, 255, 255, 0.35);
+/* Bright, glowing end of the bar. */
+.bars-v2 .run-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  bottom: -4px;
+  width: 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 10px #fff, 0 0 22px var(--phase-color, #fff);
 }
-/* The last 5 seconds stand out a little (that's when the countdown beeps). */
-.pb-tick-final {
-  transform: scaleY(1.35);
+.bars-v2 .tl-marker {
+  top: -6px;
+  bottom: -6px;
+  width: 10px;
+  margin-left: -5px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #000, 0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px var(--phase-color, #fff);
 }
 .bars-v2 .run-dot {
-  width: 0.62em;
-  height: 0.62em;
-  border-radius: 2px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
 }
-.bars-v2 .run-dot.current {
-  background: rgba(255, 255, 255, 0.4);
-  box-shadow: none;
+.bars-v2 .run-dot.done {
+  background: var(--work-color);
+  box-shadow: 0 0 8px var(--work-color);
 }
-.bars-v2 .run-dots-cycles .run-dot.current {
+.bars-v2 .run-dots-cycles .run-dot.done {
   background: var(--accent);
-  opacity: 0.6;
+  box-shadow: 0 0 8px var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bars-v2 .run-progress-fill {
+    animation: none;
+  }
 }
 
-/* ---------- Bars 3: Broadcast ---------- */
-/* A slim timeline with a time scale, a refined bar with a bright leading edge, labels under it. */
-.bars-v3 .timeline {
-  height: 10px;
-  margin: 12px 0 0;
-}
-.bars-v3 .tl-layer {
-  border-radius: 3px;
-}
-.bars-v3 .tl-seg {
-  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.85);
+/* ---------- Bars 3: Glass ---------- */
+/* A sunken glass tube; the fill has a glossy highlight band and a fine texture; the "now"
+   indicator is a glowing bead (on the timeline it hangs from a thin needle). */
+.bars-v3 .tl-seg,
+.bars-v3 .run-progress-fill {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.15) 38%, rgba(255, 255, 255, 0) 52%, rgba(0, 0, 0, 0.18) 100%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 .bars-v3 .tl-plan {
   opacity: 0.25;
 }
-.bars-v3 .tl-marker {
-  top: -7px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  box-shadow: none;
-}
-.bars-v3 .tl-marker::before {
+.bars-v3 .timeline::before,
+.bars-v3 .run-progress::before {
+  /* The glass tube behind everything. */
   content: '';
   position: absolute;
-  top: -3px;
-  left: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 2px #000;
-}
-.pb-scale {
-  position: relative;
-  height: 18px;
-  margin: 3px 0 2px;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.pb-scale-mark {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  padding-top: 5px;
-  white-space: nowrap;
-}
-.pb-scale-mark::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.35);
-}
-.pb-scale-mark:first-child {
-  transform: none;
-}
-.pb-scale-mark:first-child::before {
-  left: 0;
-}
-.pb-scale-mark:last-child {
-  transform: translateX(-100%);
-}
-.pb-scale-mark:last-child::before {
-  left: auto;
-  right: 0;
+  inset: -2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .bars-v3 .run-progress {
-  height: 6px;
-  border-radius: 3px;
-  overflow: visible;
-  background: rgba(255, 255, 255, 0.1);
-}
-.bars-v3 .run-progress-fill {
   position: relative;
-  border-radius: 3px;
+  background: transparent;
 }
-/* A bright leading edge shows where "now" is. */
 .bars-v3 .run-progress-fill::after {
   content: '';
   position: absolute;
-  right: -2px;
-  top: -5px;
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: #fff;
+  right: -11px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff 0%, #fff 28%, var(--phase-color, #fff) 70%);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.55), 0 0 18px var(--phase-color, #fff);
+}
+.bars-v3 .tl-marker {
+  top: -8px;
+  bottom: -8px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+}
+.bars-v3 .tl-marker::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff 0%, #fff 25%, var(--phase-color, #fff) 70%);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.7), 0 0 14px var(--phase-color, #fff);
 }
 .bars-v3 .run-dot {
-  width: 0.55em;
-  height: 0.55em;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
 .bars-v3 .run-dot.done {
-  background: rgba(255, 255, 255, 0.75);
-  box-shadow: none;
+  background: radial-gradient(circle at 40% 35%, #fff 0%, transparent 45%), var(--work-color);
+  box-shadow: 0 0 6px var(--work-color);
+}
+.bars-v3 .run-dots-cycles .run-dot.done {
+  background: radial-gradient(circle at 40% 35%, #fff 0%, transparent 45%), var(--accent);
+  box-shadow: 0 0 6px var(--accent);
 }
 .bars-v3 .run-dot.current {
-  background: var(--work-color);
-  box-shadow: none;
+  box-shadow: 0 0 0 2px var(--work-color), 0 0 8px var(--work-color);
 }
 .bars-v3 .run-dots-cycles .run-dot.current {
-  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 8px var(--accent);
 }
